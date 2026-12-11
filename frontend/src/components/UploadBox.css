@@ -157,7 +157,9 @@
 .upload-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-height: 44px;
   padding: 12px 24px;
   border: none;
   border-radius: 100px;
@@ -193,9 +195,20 @@
   transform: none;
 }
 
+.upload-validation-error {
+  margin-top: 14px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .upload-hint {
   font-size: 0.8125rem;
-  color: var(--gray-400);
+  color: var(--gray-600);
   margin-top: 16px;
   position: relative;
   z-index: 1;

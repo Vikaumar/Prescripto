@@ -12,7 +12,6 @@ import { jsPDF } from 'jspdf';
  */
 export const exportPrescriptionPDF = (prescription, options = {}) => {
   const {
-    includeImage = false,
     includeAnalysis = true,
     includeTimestamp = true
   } = options;
@@ -94,8 +93,24 @@ export const exportPrescriptionPDF = (prescription, options = {}) => {
     doc.setTextColor(...textColor);
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('Medicines', margin, yPos);
-    yPos += 8;
+    doc.text(
+      prescription.medicinesReviewedAt ? 'Verified Medicines' : 'Medicines (Unverified OCR/AI Draft)',
+      margin,
+      yPos
+    );
+    yPos += 6;
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...mutedColor);
+    doc.text(
+      prescription.medicinesReviewedAt
+        ? `User-confirmed on ${new Date(prescription.medicinesReviewedAt).toLocaleDateString('en-IN')}`
+        : 'Not yet confirmed by user — verify every medicine against the original prescription.',
+      margin,
+      yPos
+    );
+    yPos += 7;
 
     prescription.medicines.forEach((medicine, index) => {
       // Check if we need a new page
@@ -158,7 +173,7 @@ export const exportPrescriptionPDF = (prescription, options = {}) => {
     doc.setTextColor(...textColor);
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('AI Analysis', margin, yPos);
+    doc.text('AI Educational Summary (Not Medical Advice)', margin, yPos);
     yPos += 10;
 
     // Diagnosis
@@ -227,7 +242,7 @@ export const exportPrescriptionPDF = (prescription, options = {}) => {
 /**
  * Export multiple prescriptions to a single PDF
  */
-export const exportPrescriptionsPDF = (prescriptions, options = {}) => {
+export const exportPrescriptionsPDF = (prescriptions) => {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

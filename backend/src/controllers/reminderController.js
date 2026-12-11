@@ -1,5 +1,7 @@
 import Reminder from "../models/Reminder.js";
 import DoseLog from "../models/DoseLog.js";
+import Prescription from "../models/Prescription.js";
+import FamilyMember from "../models/FamilyMember.js";
 import mongoose from "mongoose";
 
 /**
@@ -38,6 +40,30 @@ export const createReminder = async (req, res) => {
         success: false,
         message: "At least one reminder time is required"
       });
+    }
+
+    if (prescriptionId) {
+      const ownedPrescription = mongoose.Types.ObjectId.isValid(prescriptionId)
+        ? await Prescription.findOne({ _id: prescriptionId, userId })
+        : null;
+      if (!ownedPrescription) {
+        return res.status(404).json({
+          success: false,
+          message: "Prescription not found"
+        });
+      }
+    }
+
+    if (familyMemberId) {
+      const ownedMember = mongoose.Types.ObjectId.isValid(familyMemberId)
+        ? await FamilyMember.findOne({ _id: familyMemberId, owner: userId })
+        : null;
+      if (!ownedMember) {
+        return res.status(404).json({
+          success: false,
+          message: "Family member not found"
+        });
+      }
     }
 
     // Create reminder

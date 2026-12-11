@@ -6,6 +6,7 @@ import {
   getPrescription,
   getAllPrescriptions,
   reviewPrescriptionMedicines,
+  deletePrescription,
 } from "../controllers/ocrController.js";
 
 const router = express.Router();
@@ -23,5 +24,8 @@ router.get("/", getAllPrescriptions);
 
 // Save user-verified medicine details for an owned prescription
 router.patch("/:id/review", reviewPrescriptionMedicines);
+
+// Delete owned prescription
+router.delete("/:id", deletePrescription);
 
 export default router;

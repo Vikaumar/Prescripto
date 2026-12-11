@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import {
     getReminders,
     getTodaysDoses,
@@ -14,7 +13,6 @@ import Loader from '../components/Loader';
 import './RemindersPage.css';
 
 function RemindersPage() {
-    const { user, logout } = useAuth();
     const navigate = useNavigate();
 
     const [reminders, setReminders] = useState([]);
@@ -80,11 +78,6 @@ function RemindersPage() {
         setReminders(prev => [newReminder, ...prev]);
         setShowAddModal(false);
         loadData(); // Refresh to get updated doses
-    };
-
-    const handleLogout = async () => {
-        await logout();
-        navigate('/');
     };
 
     const formatTime = (timeString) => {

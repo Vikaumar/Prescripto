@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { toggleReminder, updateReminder } from '../services/api';
+import { toggleReminder } from '../services/api';
 import './ReminderCard.css';
 
 function ReminderCard({ reminder, onDelete, onRefresh }) {

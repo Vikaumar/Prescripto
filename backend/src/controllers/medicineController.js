@@ -1,7 +1,15 @@
+import mongoose from "mongoose";
 import { analyzePrescription, chatWithAI, getMedicineInfo } from "../services/aiService.js";
-import { translateText, translatePrescriptionAnalysis, SUPPORTED_LANGUAGES } from "../services/translationService.js";
-import { simplifyMedicalTerms, explainMedicalTerm } from "../utils/simplifyText.js";
+import { translateText, SUPPORTED_LANGUAGES } from "../services/translationService.js";
+import { explainMedicalTerm } from "../utils/simplifyText.js";
 import Prescription from "../models/Prescription.js";
+
+const findOwnedPrescription = async (prescriptionId, userId) => {
+  if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
+    return null;
+  }
+  return Prescription.findOne({ _id: prescriptionId, userId });
+};
 
 /**
  * Analyze a prescription using AI
@@ -10,8 +18,8 @@ import Prescription from "../models/Prescription.js";
 export const analyzeController = async (req, res, next) => {
   try {
     const { prescriptionId } = req.params;
-    
-    const prescription = await Prescription.findById(prescriptionId);
+
+    const prescription = await findOwnedPrescription(prescriptionId, req.user._id);
     if (!prescription) {
       return res.status(404).json({
         success: false,
@@ -22,20 +30,27 @@ export const analyzeController = async (req, res, next) => {
     // Analyze with AI
     const analysis = await analyzePrescription(prescription.extractedText);
 
-    // Update prescription with analysis
-    prescription.medicines = analysis.medicines || [];
+    // Preserve user-reviewed medicines if already confirmed, otherwise populate extracted ones
+    if (!prescription.medicinesReviewedAt) {
+      prescription.medicines = analysis.medicines || [];
+    }
     prescription.simplifiedExplanation = analysis.simplifiedExplanation;
     prescription.diagnosis = analysis.diagnosis;
     prescription.doctorNotes = analysis.doctorNotes;
     prescription.isAnalyzed = true;
     await prescription.save();
 
+    const responseAnalysis = {
+      ...analysis,
+      medicines: prescription.medicines,
+    };
+
     res.status(200).json({
       success: true,
       message: "Prescription analyzed successfully",
       data: {
         prescription,
-        analysis,
+        analysis: responseAnalysis,
       },
     });
   } catch (error) {
@@ -51,41 +66,50 @@ export const chatController = async (req, res, next) => {
   try {
     const { message, prescriptionId } = req.body;
 
-    if (!message) {
+    if (!message || !String(message).trim()) {
       return res.status(400).json({
         success: false,
         message: "Message is required",
       });
     }
 
+    let prescription = null;
     let prescriptionContext = null;
     let chatHistory = [];
 
     if (prescriptionId) {
-      const prescription = await Prescription.findById(prescriptionId);
-      if (prescription) {
-        prescriptionContext = {
-          medicines: prescription.medicines,
-          simplifiedExplanation: prescription.simplifiedExplanation,
-          diagnosis: prescription.diagnosis,
-        };
-        chatHistory = prescription.chatHistory || [];
+      prescription = await findOwnedPrescription(prescriptionId, req.user._id);
+      if (!prescription) {
+        return res.status(404).json({
+          success: false,
+          message: "Prescription not found",
+        });
       }
+
+      prescriptionContext = {
+        medicines: prescription.medicines,
+        simplifiedExplanation: prescription.simplifiedExplanation,
+        diagnosis: prescription.diagnosis,
+      };
+      chatHistory = prescription.chatHistory || [];
     }
 
     // Get AI response
     const aiResponse = await chatWithAI(message, prescriptionContext, chatHistory);
 
-    // Save chat history if prescription exists
-    if (prescriptionId) {
-      await Prescription.findByIdAndUpdate(prescriptionId, {
-        $push: {
-          chatHistory: [
-            { role: "user", message, timestamp: new Date() },
-            { role: "assistant", message: aiResponse, timestamp: new Date() },
-          ],
-        },
-      });
+    // Save chat history if prescription exists and belongs to the user
+    if (prescription) {
+      await Prescription.findOneAndUpdate(
+        { _id: prescription._id, userId: req.user._id },
+        {
+          $push: {
+            chatHistory: [
+              { role: "user", message: String(message).trim(), timestamp: new Date() },
+              { role: "assistant", message: aiResponse, timestamp: new Date() },
+            ],
+          },
+        }
+      );
     }
 
     res.status(200).json({
@@ -116,7 +140,7 @@ export const translateController = async (req, res, next) => {
       });
     }
 
-    const prescription = await Prescription.findById(prescriptionId);
+    const prescription = await findOwnedPrescription(prescriptionId, req.user._id);
     if (!prescription) {
       return res.status(404).json({
         success: false,

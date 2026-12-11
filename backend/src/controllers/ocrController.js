@@ -1,10 +1,27 @@
 import fs from 'fs';
+import mongoose from 'mongoose';
 import extractTextFromImage from "../services/ocrService.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/cloudinaryService.js";
 import Prescription from "../models/Prescription.js";
 import { normalizeReviewedMedicines } from "../utils/medicineReview.js";
 
+const removeLocalFile = (filePath) => {
+  if (filePath && fs.existsSync(filePath)) {
+    fs.unlink(filePath, (err) => {
+      if (err) console.error('Failed to delete local file:', err);
+    });
+  }
+};
+
+const findOwnedPrescription = async (id, userId) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return null;
+  }
+  return Prescription.findOne({ _id: id, userId });
+};
+
 export const uploadPrescription = async (req, res, next) => {
+  const localPath = req.file?.path;
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -13,8 +30,6 @@ export const uploadPrescription = async (req, res, next) => {
       });
     }
 
-    const localPath = req.file.path;
-    
     // Step 1: Extract text from the local image (OCR needs file path)
     const extractedText = await extractTextFromImage(localPath);
 
@@ -33,20 +48,15 @@ export const uploadPrescription = async (req, res, next) => {
       imagePath: cloudinaryResult ? cloudinaryResult.url : localPath,
       imagePublicId: cloudinaryResult ? cloudinaryResult.publicId : null,
       extractedText,
+      userId: req.user._id,
     };
-    
-    if (req.user) {
-      prescriptionData.userId = req.user._id;
-    }
 
     // Step 4: Save to database
     const prescription = await Prescription.create(prescriptionData);
 
     // Step 5: Clean up local file after successful Cloudinary upload
-    if (cloudinaryResult && fs.existsSync(localPath)) {
-      fs.unlink(localPath, (err) => {
-        if (err) console.error('Failed to delete local file:', err);
-      });
+    if (cloudinaryResult) {
+      removeLocalFile(localPath);
     }
 
     res.status(201).json({
@@ -55,6 +65,7 @@ export const uploadPrescription = async (req, res, next) => {
       data: prescription,
     });
   } catch (error) {
+    removeLocalFile(localPath);
     next(error);
   }
 };
@@ -66,12 +77,9 @@ export const uploadPrescription = async (req, res, next) => {
 export const getPrescription = async (req, res, next) => {
   try {
     const { id } = req.params;
-    
-    const prescription = await Prescription.findOne({
-      _id: id,
-      userId: req.user._id,
-    });
-    
+
+    const prescription = await findOwnedPrescription(id, req.user._id);
+
     if (!prescription) {
       return res.status(404).json({
         success: false,
@@ -91,10 +99,7 @@ export const getPrescription = async (req, res, next) => {
 export const reviewPrescriptionMedicines = async (req, res, next) => {
   try {
     const medicines = normalizeReviewedMedicines(req.body.medicines);
-    const prescription = await Prescription.findOne({
-      _id: req.params.id,
-      userId: req.user._id,
-    });
+    const prescription = await findOwnedPrescription(req.params.id, req.user._id);
 
     if (!prescription) {
       return res.status(404).json({
@@ -105,6 +110,8 @@ export const reviewPrescriptionMedicines = async (req, res, next) => {
 
     prescription.medicines = medicines;
     prescription.medicinesReviewedAt = new Date();
+    // Clear cached translations so future translations reflect the reviewed details
+    prescription.translations = new Map();
     await prescription.save();
 
     res.status(200).json({
@@ -143,9 +150,9 @@ export const getAllPrescriptions = async (req, res, next) => {
 export const deletePrescription = async (req, res, next) => {
   try {
     const { id } = req.params;
-    
-    const prescription = await Prescription.findById(id);
-    
+
+    const prescription = await findOwnedPrescription(id, req.user._id);
+
     if (!prescription) {
       return res.status(404).json({
         success: false,
@@ -160,10 +167,12 @@ export const deletePrescription = async (req, res, next) => {
       } catch (cloudError) {
         console.error('Failed to delete from Cloudinary:', cloudError);
       }
+    } else if (prescription.imagePath && !prescription.imagePath.startsWith('http')) {
+      removeLocalFile(prescription.imagePath);
     }
 
-    // Delete prescription from database
-    await Prescription.findByIdAndDelete(id);
+    // Delete owned prescription from database
+    await Prescription.deleteOne({ _id: prescription._id, userId: req.user._id });
 
     res.status(200).json({
       success: true,

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { API_URL } from "../config/api";
+import { purgeAllLocalHealthData } from "../services/offlineStorage";
 
 const AuthContext = createContext(null);
 
@@ -33,6 +34,7 @@ export function AuthProvider({ children }) {
                 setUser(data.user);
             } else {
                 localStorage.removeItem("token");
+                await purgeAllLocalHealthData();
             }
         } catch (err) {
             console.error("Auth check failed:", err);
@@ -101,6 +103,7 @@ export function AuthProvider({ children }) {
             console.error("Logout error:", err);
         } finally {
             localStorage.removeItem("token");
+            await purgeAllLocalHealthData();
             setUser(null);
         }
     };
@@ -121,6 +124,7 @@ export function AuthProvider({ children }) {
     );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
     const context = useContext(AuthContext);
     if (!context) {

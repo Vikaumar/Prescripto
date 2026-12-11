@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import {
     getFamilyMembers,
     addFamilyMember,
@@ -26,7 +25,6 @@ export default function FamilyPage() {
     const [showEmergency, setShowEmergency] = useState(true);
     const [showInvite, setShowInvite] = useState(false);
 
-    const { user } = useAuth();
     const navigate = useNavigate();
 
     const fetchMembers = useCallback(async () => {

@@ -1,5 +1,49 @@
 import { API_URL as API_BASE_URL } from "../config/api";
 
+const getBearerHeaders = () => {
+  const token = localStorage.getItem("token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+const getAuthHeaders = () => ({
+  "Content-Type": "application/json",
+  ...getBearerHeaders(),
+});
+
+const parseJsonSafely = async (response) => {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+const requestJson = async (url, options = {}, fallbackError = "Request failed") => {
+  let response;
+  try {
+    response = await fetch(url, {
+      credentials: "include",
+      ...options,
+    });
+  } catch {
+    const offlineHint =
+      typeof navigator !== "undefined" && !navigator.onLine
+        ? "You appear to be offline. Please reconnect and try again."
+        : "Network error. Please check your connection and try again.";
+    throw new Error(offlineHint);
+  }
+
+  const data = await parseJsonSafely(response);
+
+  if (!response.ok) {
+    throw new Error(data?.message || `${fallbackError} (${response.status})`);
+  }
+
+  return data ?? {};
+};
+
 /**
  * Upload prescription image
  * @param {File} imageFile - The image file to upload
@@ -9,25 +53,15 @@ export const uploadPrescription = async (imageFile) => {
   const formData = new FormData();
   formData.append("image", imageFile);
 
-  // Get auth token to link prescription to user
-  const token = localStorage.getItem("token");
-  const headers = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const response = await fetch(`${API_BASE_URL}/prescription/upload`, {
-    method: "POST",
-    headers,
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to upload prescription");
-  }
-
-  return response.json();
+  return requestJson(
+    `${API_BASE_URL}/prescription/upload`,
+    {
+      method: "POST",
+      headers: getBearerHeaders(),
+      body: formData,
+    },
+    "Failed to upload prescription"
+  );
 };
 
 /**
@@ -35,54 +69,54 @@ export const uploadPrescription = async (imageFile) => {
  * @param {string} id - Prescription ID
  * @returns {Promise<Object>} - Prescription data
  */
-export const getPrescription = async (id) => {
-  const response = await fetch(`${API_BASE_URL}/prescription/${id}`);
+export const getPrescription = async (id) =>
+  requestJson(
+    `${API_BASE_URL}/prescription/${id}`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch prescription"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch prescription");
-  }
-
-  return response.json();
-};
-
-export const reviewPrescriptionMedicines = async (id, medicines) => {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/prescription/${id}/review`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
+/**
+ * Save user-verified medicine details for an owned prescription
+ */
+export const reviewPrescriptionMedicines = async (id, medicines) =>
+  requestJson(
+    `${API_BASE_URL}/prescription/${id}/review`,
+    {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ medicines }),
     },
-    body: JSON.stringify({ medicines }),
-  });
+    "Failed to save medicine review"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to save medicine review");
-  }
-
-  return response.json();
-};
+/**
+ * Delete prescription by ID
+ */
+export const deletePrescription = async (id) =>
+  requestJson(
+    `${API_BASE_URL}/prescription/${id}`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    },
+    "Failed to delete prescription"
+  );
 
 /**
  * Analyze prescription with AI
  * @param {string} prescriptionId - Prescription ID to analyze
  * @returns {Promise<Object>} - Analysis results
  */
-export const analyzePrescription = async (prescriptionId) => {
-  const response = await fetch(
+export const analyzePrescription = async (prescriptionId) =>
+  requestJson(
     `${API_BASE_URL}/medicine/analyze/${prescriptionId}`,
-    { method: "POST" }
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+    },
+    "Failed to analyze prescription"
   );
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to analyze prescription");
-  }
-
-  return response.json();
-};
 
 /**
  * Chat with AI about prescription
@@ -90,22 +124,16 @@ export const analyzePrescription = async (prescriptionId) => {
  * @param {string} prescriptionId - Optional prescription ID for context
  * @returns {Promise<Object>} - AI response
  */
-export const chat = async (message, prescriptionId = null) => {
-  const response = await fetch(`${API_BASE_URL}/medicine/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+export const chat = async (message, prescriptionId = null) =>
+  requestJson(
+    `${API_BASE_URL}/medicine/chat`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ message, prescriptionId }),
     },
-    body: JSON.stringify({ message, prescriptionId }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to get response");
-  }
-
-  return response.json();
-};
+    "Failed to get response"
+  );
 
 /**
  * Translate prescription to target language
@@ -113,436 +141,241 @@ export const chat = async (message, prescriptionId = null) => {
  * @param {string} language - Target language code
  * @returns {Promise<Object>} - Translated prescription
  */
-export const translatePrescription = async (prescriptionId, language) => {
-  const response = await fetch(
+export const translatePrescription = async (prescriptionId, language) =>
+  requestJson(
     `${API_BASE_URL}/medicine/translate/${prescriptionId}`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ language }),
-    }
+    },
+    "Failed to translate prescription"
   );
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to translate prescription");
-  }
-
-  return response.json();
-};
 
 /**
  * Get medicine information
  * @param {string} medicineName - Name of the medicine
  * @returns {Promise<Object>} - Medicine info
  */
-export const getMedicineInfo = async (medicineName) => {
-  const response = await fetch(
-    `${API_BASE_URL}/medicine/info/${encodeURIComponent(medicineName)}`
+export const getMedicineInfo = async (medicineName) =>
+  requestJson(
+    `${API_BASE_URL}/medicine/info/${encodeURIComponent(medicineName)}`,
+    {},
+    "Failed to get medicine info"
   );
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to get medicine info");
-  }
-
-  return response.json();
-};
 
 /**
  * Explain a medical term
  * @param {string} term - Medical term to explain
  * @returns {Promise<Object>} - Explanation
  */
-export const explainTerm = async (term) => {
-  const response = await fetch(
-    `${API_BASE_URL}/medicine/explain/${encodeURIComponent(term)}`
+export const explainTerm = async (term) =>
+  requestJson(
+    `${API_BASE_URL}/medicine/explain/${encodeURIComponent(term)}`,
+    {},
+    "Failed to explain term"
   );
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to explain term");
-  }
-
-  return response.json();
-};
 
 /**
  * Get supported languages
  * @returns {Promise<Object>} - List of supported languages
  */
-export const getLanguages = async () => {
-  const response = await fetch(`${API_BASE_URL}/medicine/languages`);
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch languages");
-  }
-
-  return response.json();
-};
+export const getLanguages = async () =>
+  requestJson(`${API_BASE_URL}/medicine/languages`, {}, "Failed to fetch languages");
 
 // ============ REMINDER API FUNCTIONS ============
 
-/**
- * Get auth headers
- */
-const getAuthHeaders = () => {
-  const token = localStorage.getItem("token");
-  return {
-    "Content-Type": "application/json",
-    ...(token && { Authorization: `Bearer ${token}` })
-  };
-};
+export const getReminders = async (activeOnly = false) =>
+  requestJson(
+    `${API_BASE_URL}/reminders${activeOnly ? "?active=true" : ""}`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch reminders"
+  );
 
-/**
- * Get all reminders
- */
-export const getReminders = async (activeOnly = false) => {
-  const url = `${API_BASE_URL}/reminders${activeOnly ? "?active=true" : ""}`;
-  const response = await fetch(url, {
-    headers: getAuthHeaders()
-  });
+export const createReminder = async (reminderData) =>
+  requestJson(
+    `${API_BASE_URL}/reminders`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(reminderData),
+    },
+    "Failed to create reminder"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch reminders");
-  }
+export const updateReminder = async (id, updates) =>
+  requestJson(
+    `${API_BASE_URL}/reminders/${id}`,
+    {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(updates),
+    },
+    "Failed to update reminder"
+  );
 
-  return response.json();
-};
+export const deleteReminder = async (id) =>
+  requestJson(
+    `${API_BASE_URL}/reminders/${id}`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    },
+    "Failed to delete reminder"
+  );
 
-/**
- * Create a new reminder
- */
-export const createReminder = async (reminderData) => {
-  const response = await fetch(`${API_BASE_URL}/reminders`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(reminderData)
-  });
+export const toggleReminder = async (id, field) =>
+  requestJson(
+    `${API_BASE_URL}/reminders/${id}/toggle`,
+    {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ field }),
+    },
+    "Failed to toggle reminder"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to create reminder");
-  }
+export const logDose = async (reminderId, data) =>
+  requestJson(
+    `${API_BASE_URL}/reminders/${reminderId}/log`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    },
+    "Failed to log dose"
+  );
 
-  return response.json();
-};
+export const getTodaysDoses = async () =>
+  requestJson(
+    `${API_BASE_URL}/reminders/today`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch today's doses"
+  );
 
-/**
- * Update a reminder
- */
-export const updateReminder = async (id, updates) => {
-  const response = await fetch(`${API_BASE_URL}/reminders/${id}`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(updates)
-  });
+export const getAdherenceStats = async (period = "week") =>
+  requestJson(
+    `${API_BASE_URL}/reminders/stats?period=${period}`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch adherence stats"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to update reminder");
-  }
-
-  return response.json();
-};
-
-/**
- * Delete a reminder
- */
-export const deleteReminder = async (id) => {
-  const response = await fetch(`${API_BASE_URL}/reminders/${id}`, {
-    method: "DELETE",
-    headers: getAuthHeaders()
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to delete reminder");
-  }
-
-  return response.json();
-};
-
-/**
- * Toggle reminder active/paused state
- */
-export const toggleReminder = async (id, field) => {
-  const response = await fetch(`${API_BASE_URL}/reminders/${id}/toggle`, {
-    method: "PATCH",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ field })
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to toggle reminder");
-  }
-
-  return response.json();
-};
-
-/**
- * Log a dose (taken, skipped, snoozed)
- */
-export const logDose = async (reminderId, data) => {
-  const response = await fetch(`${API_BASE_URL}/reminders/${reminderId}/log`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(data)
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to log dose");
-  }
-
-  return response.json();
-};
-
-/**
- * Get today's doses
- */
-export const getTodaysDoses = async () => {
-  const response = await fetch(`${API_BASE_URL}/reminders/today`, {
-    headers: getAuthHeaders()
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch today's doses");
-  }
-
-  return response.json();
-};
-
-/**
- * Get adherence statistics
- */
-export const getAdherenceStats = async (period = "week") => {
-  const response = await fetch(`${API_BASE_URL}/reminders/stats?period=${period}`, {
-    headers: getAuthHeaders()
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch adherence stats");
-  }
-
-  return response.json();
-};
-
-/**
- * Save push subscription
- */
-export const savePushSubscription = async (subscription) => {
-  const response = await fetch(`${API_BASE_URL}/reminders/subscribe`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ subscription })
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to save push subscription");
-  }
-
-  return response.json();
-};
+export const savePushSubscription = async (subscription) =>
+  requestJson(
+    `${API_BASE_URL}/reminders/subscribe`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ subscription }),
+    },
+    "Failed to save push subscription"
+  );
 
 // ============ FAMILY API FUNCTIONS ============
 
-/**
- * Get all family members
- */
-export const getFamilyMembers = async (status = "") => {
-  const url = `${API_BASE_URL}/family${status ? `?status=${status}` : ""}`;
-  const response = await fetch(url, {
-    headers: getAuthHeaders()
-  });
+export const getFamilyMembers = async (status = "") =>
+  requestJson(
+    `${API_BASE_URL}/family${status ? `?status=${status}` : ""}`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch family members"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch family members");
-  }
+export const addFamilyMember = async (memberData) =>
+  requestJson(
+    `${API_BASE_URL}/family`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(memberData),
+    },
+    "Failed to add family member"
+  );
 
-  return response.json();
-};
+export const updateFamilyMember = async (id, updates) =>
+  requestJson(
+    `${API_BASE_URL}/family/${id}`,
+    {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(updates),
+    },
+    "Failed to update family member"
+  );
 
-/**
- * Add a new family member
- */
-export const addFamilyMember = async (memberData) => {
-  const response = await fetch(`${API_BASE_URL}/family`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(memberData)
-  });
+export const removeFamilyMember = async (id) =>
+  requestJson(
+    `${API_BASE_URL}/family/${id}`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    },
+    "Failed to remove family member"
+  );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to add family member");
-  }
+export const inviteCaretaker = async (inviteData) =>
+  requestJson(
+    `${API_BASE_URL}/family/invite`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(inviteData),
+    },
+    "Failed to invite caretaker"
+  );
 
-  return response.json();
-};
-
-/**
- * Update a family member
- */
-export const updateFamilyMember = async (id, updates) => {
-  const response = await fetch(`${API_BASE_URL}/family/${id}`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(updates)
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to update family member");
-  }
-
-  return response.json();
-};
-
-/**
- * Remove a family member
- */
-export const removeFamilyMember = async (id) => {
-  const response = await fetch(`${API_BASE_URL}/family/${id}`, {
-    method: "DELETE",
-    headers: getAuthHeaders()
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to remove family member");
-  }
-
-  return response.json();
-};
-
-/**
- * Invite caretaker by email
- */
-export const inviteCaretaker = async (inviteData) => {
-  const response = await fetch(`${API_BASE_URL}/family/invite`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(inviteData)
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to invite caretaker");
-  }
-
-  return response.json();
-};
-
-/**
- * Get emergency info for all family members
- */
-export const getEmergencyInfo = async () => {
-  const response = await fetch(`${API_BASE_URL}/family/emergency`, {
-    headers: getAuthHeaders()
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch emergency info");
-  }
-
-  return response.json();
-};
+export const getEmergencyInfo = async () =>
+  requestJson(
+    `${API_BASE_URL}/family/emergency`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch emergency info"
+  );
 
 // ============ PHARMACY API FUNCTIONS ============
 
-/**
- * Search nearby pharmacies
- */
-export const searchPharmacies = async (lat, lng, radius = 5000) => {
-  const response = await fetch(
-    `${API_BASE_URL}/pharmacy/search?lat=${lat}&lng=${lng}&radius=${radius}`
+export const searchPharmacies = async (lat, lng, radius = 5000) =>
+  requestJson(
+    `${API_BASE_URL}/pharmacy/search?lat=${lat}&lng=${lng}&radius=${radius}`,
+    {},
+    "Failed to search pharmacies"
   );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to search pharmacies");
-  }
-
-  return response.json();
-};
-
-/**
- * Get pharmacy details
- */
-export const getPharmacyDetails = async (placeId) => {
-  const response = await fetch(`${API_BASE_URL}/pharmacy/details/${placeId}`);
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch pharmacy details");
-  }
-
-  return response.json();
-};
-
-/**
- * Compare medicine prices across pharmacies
- */
-export const compareMedicinePrices = async (medicineName) => {
-  const response = await fetch(
-    `${API_BASE_URL}/pharmacy/prices/${encodeURIComponent(medicineName)}`
+export const getPharmacyDetails = async (placeId) =>
+  requestJson(
+    `${API_BASE_URL}/pharmacy/details/${placeId}`,
+    {},
+    "Failed to fetch pharmacy details"
   );
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to compare prices");
-  }
+export const compareMedicinePrices = async (medicineName) =>
+  requestJson(
+    `${API_BASE_URL}/pharmacy/prices/${encodeURIComponent(medicineName)}`,
+    {},
+    "Failed to compare prices"
+  );
 
-  return response.json();
-};
+export const submitRefillRequest = async (requestData) =>
+  requestJson(
+    `${API_BASE_URL}/pharmacy/refill`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(requestData),
+    },
+    "Failed to submit refill request"
+  );
 
-/**
- * Submit a refill request
- */
-export const submitRefillRequest = async (requestData) => {
-  const response = await fetch(`${API_BASE_URL}/pharmacy/refill`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(requestData),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to submit refill request");
-  }
-
-  return response.json();
-};
-
-/**
- * Get refill request history
- */
-export const getRefillHistory = async () => {
-  const response = await fetch(`${API_BASE_URL}/pharmacy/refills`, {
-    headers: getAuthHeaders(),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to fetch refill history");
-  }
-
-  return response.json();
-};
+export const getRefillHistory = async () =>
+  requestJson(
+    `${API_BASE_URL}/pharmacy/refills`,
+    { headers: getAuthHeaders() },
+    "Failed to fetch refill history"
+  );
 
 export default {
   uploadPrescription,
   getPrescription,
+  reviewPrescriptionMedicines,
+  deletePrescription,
   analyzePrescription,
   chat,
   translatePrescription,
@@ -562,7 +395,7 @@ export default {
   // Family APIs
   getFamilyMembers,
   addFamilyMember,
-  updateFamilyMember: updateFamilyMember,
+  updateFamilyMember,
   removeFamilyMember,
   inviteCaretaker,
   getEmergencyInfo,
@@ -573,4 +406,3 @@ export default {
   submitRefillRequest,
   getRefillHistory,
 };
-

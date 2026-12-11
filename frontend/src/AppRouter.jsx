@@ -7,6 +7,8 @@ import Dashboard from "./pages/Dashboard";
 import RemindersPage from "./pages/RemindersPage";
 import FamilyPage from "./pages/FamilyPage";
 import PharmacyPage from "./pages/PharmacyPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import TermsPage from "./pages/TermsPage";
 import App from "./App";
 import Loader from "./components/Loader";
 
@@ -53,6 +55,8 @@ function AppRouter() {
         <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route
                 path="/login"
                 element={

@@ -478,7 +478,7 @@
 
 .dash-action-text span {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #475569;
 }
 
 .dash-action-arrow {
@@ -534,7 +534,7 @@
 .dash-rx-month {
     font-size: 0.62rem;
     font-weight: 600;
-    color: #94a3b8;
+    color: #475569;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -554,8 +554,8 @@
 }
 
 .dash-rx-meta {
-    font-size: 0.72rem;
-    color: #94a3b8;
+    font-size: 0.75rem;
+    color: #475569;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -632,9 +632,100 @@
 }
 
 .dash-empty p {
-    color: #94a3b8;
+    color: #475569;
     font-size: 0.85rem;
     margin: 0 0 16px;
+}
+
+.dash-logo {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+}
+
+.dash-gradient-card {
+    border: none;
+    font: inherit;
+    text-align: left;
+}
+
+.dash-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    margin: 0 auto 20px;
+    max-width: 1120px;
+    border-radius: 12px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+}
+
+.dash-notice p {
+    flex: 1;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.dash-notice button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.dash-priority-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.dash-secondary-row {
+    margin-top: 24px;
+}
+
+.dash-secondary-right {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dash-privacy-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.dash-privacy-copy {
+    margin: 6px 0 0;
+    color: #475569;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.dash-privacy-links {
+    display: flex;
+    gap: 16px;
+    margin-top: 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.dash-privacy-links a {
+    color: #4f46e5;
+    text-decoration: none;
+}
+
+.dash-privacy-links a:hover {
+    text-decoration: underline;
 }
 
 /* ── Buttons ── */

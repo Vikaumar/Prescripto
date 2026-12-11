@@ -1,7 +1,10 @@
 import express from "express";
+import mongoose from "mongoose";
+import fs from "fs";
 import User from "../models/User.js";
 import Prescription from "../models/Prescription.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { deleteFromCloudinary } from "../services/cloudinaryService.js";
 
 const router = express.Router();
 
@@ -134,6 +137,13 @@ router.get("/prescriptions", async (req, res) => {
 // @access  Private
 router.delete("/prescriptions/:id", async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({
+        success: false,
+        message: "Prescription not found"
+      });
+    }
+
     const prescription = await Prescription.findOne({
       _id: req.params.id,
       userId: req.user._id
@@ -146,7 +156,19 @@ router.delete("/prescriptions/:id", async (req, res) => {
       });
     }
 
-    await Prescription.deleteOne({ _id: req.params.id });
+    if (prescription.imagePublicId) {
+      try {
+        await deleteFromCloudinary(prescription.imagePublicId);
+      } catch (cloudError) {
+        console.error("Failed to delete from Cloudinary:", cloudError);
+      }
+    } else if (prescription.imagePath && !prescription.imagePath.startsWith("http") && fs.existsSync(prescription.imagePath)) {
+      fs.unlink(prescription.imagePath, (err) => {
+        if (err) console.error("Failed to delete local prescription image:", err);
+      });
+    }
+
+    await Prescription.deleteOne({ _id: req.params.id, userId: req.user._id });
 
     res.json({
       success: true,

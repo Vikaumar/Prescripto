@@ -40,7 +40,7 @@ function ChatBot({ prescriptionId }) {
                 content: response.data.response,
             };
             setMessages((prev) => [...prev, assistantMessage]);
-        } catch (error) {
+        } catch {
             const errorMessage = {
                 role: 'assistant',
                 content: 'Sorry, I encountered an error. Please try again.',
@@ -74,18 +74,23 @@ function ChatBot({ prescriptionId }) {
 
     if (isMinimized) {
         return (
-            <button className="chatbot-fab" onClick={() => setIsMinimized(false)}>
-                <span className="fab-icon">💬</span>
+            <button
+                type="button"
+                className="chatbot-fab"
+                onClick={() => setIsMinimized(false)}
+                aria-label="Open Prescripto AI assistant"
+            >
+                <span className="fab-icon" aria-hidden="true">💬</span>
                 <span className="fab-text">Chat</span>
             </button>
         );
     }
 
     return (
-        <div className="chatbot">
+        <div className="chatbot" role="region" aria-label="Prescripto AI assistant">
             <div className="chatbot-header">
                 <div className="chatbot-title">
-                    <div className="chatbot-avatar">
+                    <div className="chatbot-avatar" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                         </svg>
@@ -93,16 +98,24 @@ function ChatBot({ prescriptionId }) {
                     <div>
                         <h4>Prescripto Assistant</h4>
                         <span className="chatbot-status">
-                            {isLoading ? 'Typing...' : 'Online'}
+                            {isLoading ? 'Typing...' : 'AI Educational Helper'}
                         </span>
                     </div>
                 </div>
-                <button className="chatbot-minimize" onClick={() => setIsMinimized(true)}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <button
+                    type="button"
+                    className="chatbot-minimize"
+                    onClick={() => setIsMinimized(true)}
+                    aria-label="Minimize chat"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                         <line x1="5" y1="12" x2="19" y2="12" />
                     </svg>
                 </button>
             </div>
+            <p className="chatbot-disclaimer">
+                AI responses are for educational understanding only and are not verified medical advice.
+            </p>
 
             <div className="chatbot-messages">
                 {messages.map((msg, index) => (
@@ -162,6 +175,7 @@ function ChatBot({ prescriptionId }) {
                 <input
                     ref={inputRef}
                     type="text"
+                    aria-label="Ask about your prescription"
                     placeholder="Ask about your prescription..."
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
@@ -169,9 +183,11 @@ function ChatBot({ prescriptionId }) {
                     disabled={isLoading}
                 />
                 <button
+                    type="button"
                     className="send-btn"
                     onClick={handleSend}
                     disabled={!input.trim() || isLoading}
+                    aria-label="Send message"
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <line x1="22" y1="2" x2="11" y2="13" />

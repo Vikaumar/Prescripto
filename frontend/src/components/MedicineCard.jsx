@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './MedicineCard.css';
 
-function MedicineCard({ medicine, onInfoClick }) {
+function MedicineCard({ medicine, onInfoClick, isReviewed = false }) {
     const [expanded, setExpanded] = useState(false);
 
     if (!medicine || !medicine.name) {
@@ -14,12 +14,17 @@ function MedicineCard({ medicine, onInfoClick }) {
     return (
         <div className="medicine-card">
             <div className="medicine-header">
-                <span className="medicine-icon">💊</span>
+                <span className="medicine-icon" aria-hidden="true">💊</span>
                 <div className="medicine-header-text">
                     <h4 className="medicine-name">{medicine.name}</h4>
-                    {medicine.category && (
-                        <span className="medicine-category">{medicine.category}</span>
-                    )}
+                    <div className="medicine-badges">
+                        {medicine.category && (
+                            <span className="medicine-category">{medicine.category}</span>
+                        )}
+                        <span className={`medicine-review-tag ${isReviewed ? 'verified' : 'draft'}`}>
+                            {isReviewed ? 'Verified' : 'Unverified OCR/AI Draft'}
+                        </span>
+                    </div>
                 </div>
             </div>
 
@@ -58,12 +63,14 @@ function MedicineCard({ medicine, onInfoClick }) {
             {hasAIDetails && (
                 <div className="ai-details-section">
                     <button
+                        type="button"
                         className={`ai-toggle-btn ${expanded ? 'expanded' : ''}`}
+                        aria-expanded={expanded}
                         onClick={() => setExpanded(!expanded)}
                     >
-                        <span className="ai-toggle-icon">🔬</span>
-                        <span>AI Research about this Medicine</span>
-                        <svg className="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <span className="ai-toggle-icon" aria-hidden="true">🔬</span>
+                        <span>AI Educational Notes (Not Medical Advice)</span>
+                        <svg className="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                             <path d="m6 9 6 6 6-6" />
                         </svg>
                     </button>
@@ -134,8 +141,8 @@ function MedicineCard({ medicine, onInfoClick }) {
                             )}
 
                             <div className="ai-disclaimer">
-                                <span>ℹ️</span>
-                                <p>This information is AI-generated for educational purposes. Always follow your doctor's instructions.</p>
+                                <span aria-hidden="true">ℹ️</span>
+                                <p>AI-generated educational summary only — not verified medical advice. Confirm all dosing and warnings with your doctor or pharmacist.</p>
                             </div>
                         </div>
                     )}

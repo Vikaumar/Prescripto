@@ -524,7 +524,7 @@
 
 .analyzing-hint {
   margin-top: 20px;
-  color: var(--gray-400);
+  color: var(--gray-600);
   font-size: 0.9375rem;
   font-weight: 500;
 }
@@ -1338,7 +1338,7 @@
 }
 
 .app-footer-links li {
-  color: var(--gray-400);
+  color: var(--gray-300);
   font-size: 1rem;
   padding: 10px 0;
   cursor: pointer;
@@ -1561,6 +1561,123 @@
 .mobile-nav-item.logout:hover {
   background: #fee2e2;
   border-color: #fca5a5;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  padding: 10px 16px;
+  background: var(--gray-900);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0 0 8px 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.alert-success {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.alert-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alert-retry-btn {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  background: white;
+  color: #b91c1c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border: 1px solid #f59e0b;
+  border-radius: var(--radius-lg);
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.ai-interpretation-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  margin: 24px 0 20px;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-lg);
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.875rem;
+}
+
+.ai-interpretation-banner p {
+  margin: 0;
+  color: #1e3a8a;
+}
+
+.ai-badge {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: #1d4ed8;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.medicines-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.reminder-cta-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+
+.modal-ai-warning {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-footer-links a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-footer-links a:hover {
+  text-decoration: underline;
 }
 
 /* Response Layout Improvements */

@@ -1,63 +1,95 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import './WebcamCapture.css';
 
 function WebcamCapture({ isOpen, onClose, onCapture }) {
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
-    const [stream, setStream] = useState(null);
+    const streamRef = useRef(null);
     const [error, setError] = useState(null);
     const [isReady, setIsReady] = useState(false);
+    const [retryCount, setRetryCount] = useState(0);
+
+    const stopTracks = useCallback(() => {
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => track.stop());
+            streamRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
-        if (isOpen) {
-            startCamera();
-        } else {
-            stopCamera();
+        if (!isOpen) {
+            stopTracks();
+            return;
         }
 
-        return () => stopCamera();
-    }, [isOpen]);
+        let cancelled = false;
 
-    const startCamera = async () => {
-        try {
-            setError(null);
-            setIsReady(false);
-
-            const mediaStream = await navigator.mediaDevices.getUserMedia({
+        navigator.mediaDevices
+            .getUserMedia({
                 video: {
                     width: { ideal: 1280 },
                     height: { ideal: 720 },
-                    facingMode: 'environment' // Prefer back camera on mobile
+                    facingMode: 'environment'
                 },
                 audio: false
+            })
+            .then((mediaStream) => {
+                if (cancelled) {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+                streamRef.current = mediaStream;
+                setError(null);
+
+                if (videoRef.current) {
+                    videoRef.current.srcObject = mediaStream;
+                    videoRef.current.onloadedmetadata = () => {
+                        if (!cancelled) {
+                            setIsReady(true);
+                        }
+                    };
+                }
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                console.error('Camera access error:', err);
+                if (err.name === 'NotAllowedError') {
+                    setError('Camera access denied. Please allow camera permissions.');
+                } else if (err.name === 'NotFoundError') {
+                    setError('No camera found on this device.');
+                } else {
+                    setError('Failed to access camera. Please try again.');
+                }
             });
 
-            setStream(mediaStream);
+        return () => {
+            cancelled = true;
+            stopTracks();
+        };
+    }, [isOpen, retryCount, stopTracks]);
 
-            if (videoRef.current) {
-                videoRef.current.srcObject = mediaStream;
-                videoRef.current.onloadedmetadata = () => {
-                    setIsReady(true);
-                };
-            }
-        } catch (err) {
-            console.error('Camera access error:', err);
-            if (err.name === 'NotAllowedError') {
-                setError('Camera access denied. Please allow camera permissions.');
-            } else if (err.name === 'NotFoundError') {
-                setError('No camera found on this device.');
-            } else {
-                setError('Failed to access camera. Please try again.');
-            }
-        }
-    };
-
-    const stopCamera = () => {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            setStream(null);
-        }
+    const handleClose = useCallback(() => {
+        stopTracks();
         setIsReady(false);
+        setError(null);
+        onClose();
+    }, [stopTracks, onClose]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                handleClose();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, handleClose]);
+
+    const handleRetry = () => {
+        setError(null);
+        setIsReady(false);
+        setRetryCount((c) => c + 1);
     };
 
     const handleCapture = () => {
@@ -66,41 +98,38 @@ function WebcamCapture({ isOpen, onClose, onCapture }) {
         const video = videoRef.current;
         const canvas = canvasRef.current;
 
-        // Set canvas dimensions to match video
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
-        // Draw current video frame to canvas
         const ctx = canvas.getContext('2d');
         ctx.drawImage(video, 0, 0);
 
-        // Convert canvas to blob
         canvas.toBlob((blob) => {
             if (blob) {
-                // Create a File object from the blob
                 const file = new File([blob], `webcam-capture-${Date.now()}.jpg`, {
                     type: 'image/jpeg'
                 });
                 onCapture(file);
-                onClose();
+                handleClose();
             }
         }, 'image/jpeg', 0.9);
-    };
-
-    const handleClose = () => {
-        stopCamera();
-        onClose();
     };
 
     if (!isOpen) return null;
 
     return (
         <div className="webcam-overlay" onClick={handleClose}>
-            <div className="webcam-modal" onClick={(e) => e.stopPropagation()}>
+            <div
+                className="webcam-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="webcam-dialog-title"
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="webcam-header">
-                    <h3>Take Photo</h3>
-                    <button className="webcam-close" onClick={handleClose}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <h3 id="webcam-dialog-title">Take Photo</h3>
+                    <button type="button" className="webcam-close" onClick={handleClose} aria-label="Close camera">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                             <line x1="18" y1="6" x2="6" y2="18" />
                             <line x1="6" y1="6" x2="18" y2="18" />
                         </svg>
@@ -109,14 +138,14 @@ function WebcamCapture({ isOpen, onClose, onCapture }) {
 
                 <div className="webcam-content">
                     {error ? (
-                        <div className="webcam-error">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <div className="webcam-error" role="alert">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10" />
                                 <line x1="12" y1="8" x2="12" y2="12" />
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                             <p>{error}</p>
-                            <button className="webcam-retry" onClick={startCamera}>
+                            <button type="button" className="webcam-retry" onClick={handleRetry}>
                                 Try Again
                             </button>
                         </div>
@@ -131,7 +160,7 @@ function WebcamCapture({ isOpen, onClose, onCapture }) {
                                     className="webcam-video"
                                 />
                                 {!isReady && (
-                                    <div className="webcam-loading">
+                                    <div className="webcam-loading" aria-live="polite">
                                         <div className="loading-spinner"></div>
                                         <p>Starting camera...</p>
                                     </div>
@@ -144,15 +173,16 @@ function WebcamCapture({ isOpen, onClose, onCapture }) {
                 </div>
 
                 <div className="webcam-actions">
-                    <button className="webcam-cancel" onClick={handleClose}>
+                    <button type="button" className="webcam-cancel" onClick={handleClose}>
                         Cancel
                     </button>
                     <button
+                        type="button"
                         className="webcam-capture"
                         onClick={handleCapture}
-                        disabled={!isReady || error}
+                        disabled={!isReady || Boolean(error)}
                     >
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" />
                             <circle cx="12" cy="12" r="4" />
                         </svg>

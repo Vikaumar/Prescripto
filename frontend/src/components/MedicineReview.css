@@ -45,8 +45,101 @@
   line-height: 1.6;
 }
 
+.medicine-review-source-grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
 .medicine-review-source {
-  margin: 18px 0 0;
+  margin: 0;
+}
+
+.medicine-review-ocr-box {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  background: white;
+  overflow: hidden;
+}
+
+.medicine-review-ocr-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: none;
+  background: var(--gray-50);
+  color: var(--gray-800);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.medicine-review-ocr-content {
+  padding: 12px 14px;
+  border-top: 1px solid var(--gray-200);
+}
+
+.medicine-review-ocr-note {
+  margin: 0 0 8px;
+  color: var(--gray-600);
+  font-size: 0.8125rem;
+}
+
+.medicine-review-ocr-content pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  color: var(--gray-800);
+}
+
+.medicine-review-empty {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px dashed var(--gray-300);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--gray-600);
+  font-size: 0.875rem;
+}
+
+.medicine-review-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.medicine-review-item.has-uncertainty {
+  border-color: #f59e0b;
+}
+
+.medicine-review-caution {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.medicine-review-remove {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .medicine-review-source img {
@@ -127,21 +220,36 @@
 
 .medicine-review-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
 }
 
+.medicine-review-actions-right {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .medicine-review-save,
 .medicine-review-cancel,
-.medicine-review-edit {
-  min-height: 40px;
+.medicine-review-edit,
+.medicine-review-add {
+  min-height: 44px;
   padding: 9px 14px;
   border: 1px solid transparent;
   border-radius: 8px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+.medicine-review-add {
+  border-color: var(--gray-300);
+  background: white;
+  color: var(--gray-800);
 }
 
 .medicine-review-save {
@@ -193,9 +301,19 @@
 
   .medicine-review-actions {
     flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .medicine-review-actions-right {
+    flex-direction: column-reverse;
   }
 
   .medicine-review-actions button {
     width: 100%;
+  }
+
+  .medicine-review-item input,
+  .medicine-review-item textarea {
+    font-size: 16px;
   }
 }

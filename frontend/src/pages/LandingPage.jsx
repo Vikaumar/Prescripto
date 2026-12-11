@@ -43,14 +43,14 @@ function LandingPage() {
                             Simple Words 🧠
                         </h1>
                         <p className="lp-subtext">
-                            No more doctor-handwriting panic. Prescripto uses AI to scan your
-                            prescriptions, explain medicines, track dosages, and find nearby
-                            pharmacies — all for free.
+                            Make printed and handwritten prescriptions easier to read. Scan your
+                            prescription, review and confirm medicine details, track dosages, and
+                            find nearby pharmacies.
                         </p>
                         <div className="lp-hero-cta">
                             <Link to={isAuthenticated ? "/app" : "/signup"} className="lp-cta-main">
-                                Try It Free
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                Get Started
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                                     <circle cx="12" cy="12" r="10" />
                                     <polygon points="10 8 16 12 10 16 10 8" />
                                 </svg>
@@ -61,7 +61,7 @@ function LandingPage() {
                         <div className="lp-hero-blob" />
                         <div className="lp-hero-card card-1">
                             <div className="lp-hero-card-icon green">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                                     <polyline points="14 2 14 8 20 8" />
                                     <line x1="16" y1="13" x2="8" y2="13" />
@@ -69,8 +69,8 @@ function LandingPage() {
                                 </svg>
                             </div>
                             <div>
-                                <strong>AI Scan</strong>
-                                <span>95% OCR Accuracy</span>
+                                <strong>OCR + Review</strong>
+                                <span>Verify before saving</span>
                             </div>
                         </div>
                         <div className="lp-hero-card card-2">
@@ -97,7 +97,7 @@ function LandingPage() {
                             </div>
                         </div>
                         <div className="lp-float-badge badge-lang">🌐 13+ Languages</div>
-                        <div className="lp-float-badge badge-free">✨ 100% Free</div>
+                        <div className="lp-float-badge badge-free">✅ Review-First Safety</div>
                     </div>
                 </div>
             </section>
@@ -120,7 +120,7 @@ function LandingPage() {
                                 </svg>
                             </div>
                             <h3>Smart OCR Scan</h3>
-                            <p>Upload a photo and our AI reads even the most challenging handwritten prescriptions accurately.</p>
+                            <p>Upload a photo to extract text from printed and handwritten prescriptions, then verify every detail against your original copy.</p>
                         </div>
                         <div className="lp-feat-card">
                             <div className="lp-feat-icon green">
@@ -252,7 +252,7 @@ function LandingPage() {
                     </div>
                     <div className="lp-how-cta">
                         <Link to={isAuthenticated ? "/app" : "/signup"} className="lp-cta-main light">
-                            Try It Now — It's Free →
+                            Get Started Now →
                         </Link>
                     </div>
                 </div>
@@ -281,9 +281,9 @@ function LandingPage() {
                         <div className="lp-footer-col">
                             <h4>Resources</h4>
                             <a href="#how">How It Works</a>
-                            <a href="#">Privacy Policy</a>
-                            <a href="#">Terms of Service</a>
-                            <a href="#">Contact Us</a>
+                            <Link to="/privacy">Privacy Policy</Link>
+                            <Link to="/terms">Terms of Service</Link>
+                            <Link to="/privacy#contact">Contact Us</Link>
                         </div>
                     </div>
                     <div className="lp-footer-bottom">

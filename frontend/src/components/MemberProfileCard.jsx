@@ -8,23 +8,16 @@ const RELATIONSHIP_ICONS = {
 };
 
 export default function MemberProfileCard({ member, onEdit, onRemove }) {
-    const [showActions, setShowActions] = useState(false);
+    const [now] = useState(() => Date.now());
 
     const icon = RELATIONSHIP_ICONS[member.relationship] || '👤';
     const hasEmergencyData = member.allergies?.length > 0 ||
         member.conditions?.length > 0 ||
         member.emergencyContact?.phone;
 
-    const formatDate = (dateStr) => {
-        if (!dateStr) return '';
-        return new Date(dateStr).toLocaleDateString('en-IN', {
-            day: 'numeric', month: 'short', year: 'numeric'
-        });
-    };
-
     const getAge = (dob) => {
         if (!dob) return null;
-        const diff = Date.now() - new Date(dob).getTime();
+        const diff = now - new Date(dob).getTime();
         return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
     };
 

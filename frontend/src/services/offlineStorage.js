@@ -26,7 +26,7 @@ const initDB = () => {
   if (dbPromise) return dbPromise;
 
   dbPromise = openDB(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion, newVersion, transaction) {
+    upgrade(db) {
       // Prescriptions store
       if (!db.objectStoreNames.contains(STORES.PRESCRIPTIONS)) {
         const prescriptionStore = db.createObjectStore(STORES.PRESCRIPTIONS, {
@@ -353,6 +353,36 @@ export const clearAllData = async () => {
   await db.clear(STORES.USER_DATA);
 };
 
+/**
+ * Delete any legacy Service Worker API caches and clear local health data
+ */
+export const purgeAllLocalHealthData = async () => {
+  try {
+    sessionStorage.removeItem('prescripto_session');
+  } catch {
+    // Ignore storage access errors in restricted modes
+  }
+
+  try {
+    await clearAllData();
+  } catch {
+    // Ignore IndexedDB errors if unavailable
+  }
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const cacheNames = await caches.keys();
+      await Promise.all(
+        cacheNames
+          .filter((name) => name.includes('api-cache'))
+          .map((name) => caches.delete(name))
+      );
+    } catch {
+      // Ignore CacheStorage errors
+    }
+  }
+};
+
 export default {
   // Prescriptions
   savePrescription,
@@ -392,5 +422,6 @@ export default {
   
   // Stats
   getStorageStats,
-  clearAllData
+  clearAllData,
+  purgeAllLocalHealthData
 };

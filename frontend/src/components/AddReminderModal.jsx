@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createReminder } from '../services/api';
 import './AddReminderModal.css';
 
-function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [] }) {
+function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [], prescriptionId = null }) {
     const [formData, setFormData] = useState({
-        medicineName: '',
-        dosage: '',
-        instructions: '',
+        medicineName: prescriptionMedicines[0]?.name || '',
+        dosage: prescriptionMedicines[0]?.dosage || '',
+        instructions: prescriptionMedicines[0]?.instructions || '',
         frequency: 'once_daily',
         times: ['08:00'],
         startDate: new Date().toISOString().split('T')[0],
@@ -16,6 +16,16 @@ function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [] }) {
     });
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    useEffect(() => {
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                onClose();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [onClose]);
 
     const frequencyOptions = [
         { value: 'once_daily', label: 'Once daily', times: 1 },
@@ -93,6 +103,7 @@ function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [] }) {
 
         try {
             const result = await createReminder({
+                ...(prescriptionId && { prescriptionId }),
                 medicineName: formData.medicineName.trim(),
                 dosage: formData.dosage.trim(),
                 instructions: formData.instructions.trim(),
@@ -114,11 +125,17 @@ function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [] }) {
 
     return (
         <div className="modal-overlay" onClick={onClose}>
-            <div className="add-reminder-modal" onClick={e => e.stopPropagation()}>
+            <div
+                className="add-reminder-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="add-reminder-title"
+                onClick={e => e.stopPropagation()}
+            >
                 <div className="modal-header">
-                    <h2>Add Medicine Reminder</h2>
-                    <button className="close-btn" onClick={onClose}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <h2 id="add-reminder-title">Add Medicine Reminder</h2>
+                    <button type="button" className="close-btn" onClick={onClose} aria-label="Close reminder dialog">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                             <line x1="18" y1="6" x2="6" y2="18" />
                             <line x1="6" y1="6" x2="18" y2="18" />
                         </svg>
@@ -126,8 +143,8 @@ function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [] }) {
                 </div>
 
                 {error && (
-                    <div className="modal-error">
-                        <span>⚠️</span> {error}
+                    <div className="modal-error" role="alert">
+                        <span aria-hidden="true">⚠️</span> {error}
                     </div>
                 )}
 
@@ -258,6 +275,8 @@ function AddReminderModal({ onClose, onCreated, prescriptionMedicines = [] }) {
                                     type="button"
                                     className={`color-option ${formData.color === color ? 'selected' : ''}`}
                                     style={{ background: color }}
+                                    aria-label={`Select color ${color}`}
+                                    aria-pressed={formData.color === color}
                                     onClick={() => setFormData(prev => ({ ...prev, color }))}
                                 />
                             ))}

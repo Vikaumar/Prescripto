@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import {
   searchNearbyPharmacies,
   getPharmacyDetails,
@@ -5,6 +6,7 @@ import {
   processRefillRequest,
 } from "../services/pharmacyService.js";
 import Pharmacy from "../models/Pharmacy.js";
+import Prescription from "../models/Prescription.js";
 
 /**
  * Search nearby pharmacies
@@ -78,6 +80,18 @@ export const comparePrices = async (req, res, next) => {
       });
     }
 
+    if (prescriptionId) {
+      const ownedPrescription = mongoose.Types.ObjectId.isValid(prescriptionId)
+        ? await Prescription.findOne({ _id: prescriptionId, userId: req.user._id })
+        : null;
+      if (!ownedPrescription) {
+        return res.status(404).json({
+          success: false,
+          message: "Prescription not found",
+        });
+      }
+    }
+
     const priceData = await compareMedicinePrices(
       decodeURIComponent(medicineName)
     );
@@ -105,6 +119,18 @@ export const submitRefillRequest = async (req, res, next) => {
         success: false,
         message: "Medicine name is required",
       });
+    }
+
+    if (prescriptionId) {
+      const ownedPrescription = mongoose.Types.ObjectId.isValid(prescriptionId)
+        ? await Prescription.findOne({ _id: prescriptionId, userId: req.user._id })
+        : null;
+      if (!ownedPrescription) {
+        return res.status(404).json({
+          success: false,
+          message: "Prescription not found",
+        });
+      }
     }
 
     // Save to database if user is authenticated
