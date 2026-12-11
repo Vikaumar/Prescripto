@@ -1,4 +1,5 @@
 import express from "express";
+import { protect } from "../middleware/authMiddleware.js";
 import {
   analyzeController,
   chatController,
@@ -11,13 +12,13 @@ import {
 const router = express.Router();
 
 // Analyze prescription with AI
-router.post("/analyze/:prescriptionId", analyzeController);
+router.post("/analyze/:prescriptionId", protect, analyzeController);
 
 // Chat with AI about prescription
-router.post("/chat", chatController);
+router.post("/chat", protect, chatController);
 
 // Translate prescription
-router.post("/translate/:prescriptionId", translateController);
+router.post("/translate/:prescriptionId", protect, translateController);
 
 // Get medicine information
 router.get("/info/:medicineName", medicineInfoController);

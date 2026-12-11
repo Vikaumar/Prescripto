@@ -46,6 +46,25 @@ export const getPrescription = async (id) => {
   return response.json();
 };
 
+export const reviewPrescriptionMedicines = async (id, medicines) => {
+  const token = localStorage.getItem("token");
+  const response = await fetch(`${API_BASE_URL}/prescription/${id}/review`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: JSON.stringify({ medicines }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || "Failed to save medicine review");
+  }
+
+  return response.json();
+};
+
 /**
  * Analyze prescription with AI
  * @param {string} prescriptionId - Prescription ID to analyze

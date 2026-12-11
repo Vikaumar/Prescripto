@@ -53,6 +53,9 @@ const prescriptionSchema = new mongoose.Schema(
       required: true,
     },
     medicines: [medicineSchema],
+    medicinesReviewedAt: {
+      type: Date,
+    },
     language: {
       type: String,
       default: "en",

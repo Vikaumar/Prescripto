@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import './App.css';
 import UploadBox from './components/UploadBox';
 import MedicineCard from './components/MedicineCard';
+import MedicineReview from './components/MedicineReview';
 import LanguageSelector from './components/LanguageSelector';
 import ChatBot from './components/ChatBot';
 import Loader from './components/Loader';
@@ -13,7 +14,8 @@ import {
   analyzePrescription,
   translatePrescription,
   getMedicineInfo,
-  getPrescription
+  getPrescription,
+  reviewPrescriptionMedicines
 } from './services/api';
 import { exportPrescriptionPDF, sharePrescription } from './utils/pdfExport';
 import { savePrescription as cacheLocally } from './services/offlineStorage';
@@ -216,6 +218,24 @@ function App() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleReviewMedicines = async (medicines) => {
+    const result = await reviewPrescriptionMedicines(prescription._id, medicines);
+    const reviewedMedicines = result.data.medicines || medicines;
+    const previousMedicines = analysis?.medicines || [];
+
+    setPrescription(result.data);
+    setAnalysis((previous) => ({
+      ...previous,
+      medicines: reviewedMedicines.map((medicine, index) => ({
+        ...previousMedicines[index],
+        ...medicine,
+      })),
+    }));
+    setTranslatedData(null);
+    setSelectedLanguage('en');
+    setError(null);
   };
 
   const handleStartOver = () => {
@@ -616,6 +636,12 @@ function App() {
               {displayMedicines.length > 0 && (
                 <div className="medicines-section">
                   <h3>💊 Medicines ({displayMedicines.length})</h3>
+                  <MedicineReview
+                    medicines={prescription.medicines || analysis?.medicines || []}
+                    reviewedAt={prescription.medicinesReviewedAt}
+                    imagePath={prescription.imagePath}
+                    onSave={handleReviewMedicines}
+                  />
                   <div className="medicines-grid">
                     {displayMedicines.map((medicine, index) => (
                       <MedicineCard

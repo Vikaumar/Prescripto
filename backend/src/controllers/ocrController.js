@@ -2,6 +2,7 @@ import fs from 'fs';
 import extractTextFromImage from "../services/ocrService.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/cloudinaryService.js";
 import Prescription from "../models/Prescription.js";
+import { normalizeReviewedMedicines } from "../utils/medicineReview.js";
 
 export const uploadPrescription = async (req, res, next) => {
   try {
@@ -66,7 +67,10 @@ export const getPrescription = async (req, res, next) => {
   try {
     const { id } = req.params;
     
-    const prescription = await Prescription.findById(id);
+    const prescription = await Prescription.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
     
     if (!prescription) {
       return res.status(404).json({
@@ -84,13 +88,41 @@ export const getPrescription = async (req, res, next) => {
   }
 };
 
+export const reviewPrescriptionMedicines = async (req, res, next) => {
+  try {
+    const medicines = normalizeReviewedMedicines(req.body.medicines);
+    const prescription = await Prescription.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!prescription) {
+      return res.status(404).json({
+        success: false,
+        message: "Prescription not found",
+      });
+    }
+
+    prescription.medicines = medicines;
+    prescription.medicinesReviewedAt = new Date();
+    await prescription.save();
+
+    res.status(200).json({
+      success: true,
+      data: prescription,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 /**
  * Get all prescriptions
  * GET /api/prescription
  */
 export const getAllPrescriptions = async (req, res, next) => {
   try {
-    const prescriptions = await Prescription.find()
+    const prescriptions = await Prescription.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
       .select("-chatHistory -translations"); // Exclude large fields for list view
 

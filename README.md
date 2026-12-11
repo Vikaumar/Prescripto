@@ -60,6 +60,7 @@ Built with a stunning modern user interface, the platform offers smart prescript
 
 - **📸 Smart Prescription Uploads**: Easily upload prescriptions or scan them directly using your device's camera.
 - **🤖 AI-Powered Analysis**: Extract and analyze prescription details automatically. Understand your medicines and doctors' notes in plain language.
+- **✅ Medicine Review**: Compare extracted medicine names, strengths, timing, and instructions with the original prescription, correct errors, and save your verified details.
 - **🌍 Multi-Language Support**: Translate the AI analysis into various languages (Hindi, Spanish, French, etc.) instantly.
 - **🔐 Secure Authentication**: JWT-based authentication to keep your medical data private and secure.
 - **👤 User Dashboard**: Manage your profile, view prescription history, and update your avatar.
